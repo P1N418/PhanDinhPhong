@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - Furniture</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', system-ui, sans-serif;
+            background: #fff5f3;
+            min-height: 100vh;
+        }
+        .profile-card { max-width: 720px; margin: 3rem auto; }
+        .profile-cover {
+            min-height: 220px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            padding: 1rem;
+            border-radius: 0.375rem 0.375rem 0 0;
+            background: linear-gradient(135deg, #dc3545, #ff8a65);
+            background-position: center;
+            background-size: cover;
+        }
+        .profile-cover .btn {
+            backdrop-filter: blur(4px);
+            background: rgba(255, 255, 255, 0.92);
+        }
+        .avatar {
+            width: 88px;
+            height: 88px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: #dc3545;
+            color: #fff;
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0 auto;
+            overflow: hidden;
+        }
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <section class="card border-0 shadow-sm profile-card">
+            <div id="profile-cover" class="profile-cover">
+                <label for="cover-image-input" class="btn btn-light btn-sm fw-semibold">
+                    Thêm / sửa ảnh nền
+                </label>
+                <input type="file" id="cover-image-input" accept="image/*" hidden>
+                <button type="button" id="remove-cover-button" class="btn btn-light btn-sm fw-semibold d-none">
+                    Xóa ảnh nền
+                </button>
+            </div>
+            <div class="card-body p-4 p-md-5">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <a href="index.html" class="text-decoration-none text-danger fw-semibold">← Về trang chủ</a>
+                    <button type="button" id="logout-button" class="btn btn-outline-danger btn-sm">Đăng xuất</button>
+                </div>
+
+                <div class="text-center mb-4">
+                    <div id="profile-avatar" class="avatar">?</div>
+                    <div class="mt-3">
+                        <label for="avatar-image-input" class="btn btn-outline-danger btn-sm fw-semibold">
+                            Thêm / sửa ảnh đại diện
+                        </label>
+                        <input type="file" id="avatar-image-input" accept="image/*" hidden>
+                        <button type="button" id="remove-avatar-button" class="btn btn-outline-secondary btn-sm d-none">
+                            Xóa ảnh đại diện
+                        </button>
+                    </div>
+                    <h1 class="h4 mt-3 mb-1">Thông tin cá nhân</h1>
+                    <p class="text-muted">Cập nhật thông tin tài khoản của bạn</p>
+                </div>
+
+                <form id="profile-form" novalidate>
+                    <label for="name" class="form-label">Họ tên</label>
+                    <input type="text" id="name" class="form-control mb-3" required>
+
+                    <label for="email" class="form-label">Email</label>
+                    <input type="email" id="email" class="form-control mb-3" required>
+
+                    <label for="phone" class="form-label">Số điện thoại</label>
+                    <input type="tel" id="phone" class="form-control mb-3" required>
+
+                    <label for="password" class="form-label">Mật khẩu</label>
+                    <input type="password" id="password" class="form-control" minlength="6" required>
+
+                    <div id="profile-status" class="mt-3" role="alert"></div>
+                    <button type="submit" class="btn btn-danger w-100 mt-4">Lưu thay đổi</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <script src="auth.js"></script>
+    <script>
+        const currentUser = window.FurnitureAPI.getCurrentUser();
+        if (!currentUser) {
+            window.location.replace('login.html');
+        } else {
+            const nameInput = document.getElementById('name');
+            const emailInput = document.getElementById('email');
+            const phoneInput = document.getElementById('phone');
+            const passwordInput = document.getElementById('password');
+            const status = document.getElementById('profile-status');
+            const avatar = document.getElementById('profile-avatar');
+            const cover = document.getElementById('profile-cover');
+            const coverInput = document.getElementById('cover-image-input');
+            const removeCoverButton = document.getElementById('remove-cover-button');
+            const avatarInput = document.getElementById('avatar-image-input');
+            const removeAvatarButton = document.getElementById('remove-avatar-button');
+            let selectedCoverImage = currentUser.coverImage || '';
+            let selectedAvatarImage = currentUser.avatarImage || '';
+
+            function renderCover() {
+                cover.style.backgroundImage = selectedCoverImage
+                    ? `url(${JSON.stringify(selectedCoverImage)})`
+                    : '';
+                removeCoverButton.classList.toggle('d-none', !selectedCoverImage);
+            }
+
+            function readCoverImage(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => reject(new Error('Không thể đọc ảnh nền.'));
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            function readAvatarImage(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => reject(new Error('Không thể đọc ảnh đại diện.'));
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            function renderAvatar() {
+                avatar.replaceChildren();
+                if (selectedAvatarImage) {
+                    const image = document.createElement('img');
+                    image.src = selectedAvatarImage;
+                    image.alt = 'Ảnh đại diện';
+                    avatar.appendChild(image);
+                } else {
+                    avatar.textContent = (nameInput.value || '?').trim().charAt(0).toUpperCase();
+                }
+                removeAvatarButton.classList.toggle('d-none', !selectedAvatarImage);
+            }
+
+            nameInput.value = currentUser.name || '';
+            emailInput.value = currentUser.email || '';
+            phoneInput.value = currentUser.phone || '';
+            passwordInput.value = currentUser.password || '';
+            renderAvatar();
+            renderCover();
+
+            nameInput.addEventListener('input', () => {
+                if (!selectedAvatarImage) renderAvatar();
+            });
+
+            avatarInput.addEventListener('change', async () => {
+                const file = avatarInput.files[0];
+                if (!file) return;
+
+                if (!file.type.startsWith('image/')) {
+                    avatarInput.value = '';
+                    status.className = 'alert alert-danger py-2 mb-0';
+                    status.textContent = 'Vui lòng chọn tệp hình ảnh.';
+                    return;
+                }
+                if (file.size > 2 * 1024 * 1024) {
+                    avatarInput.value = '';
+                    status.className = 'alert alert-danger py-2 mb-0';
+                    status.textContent = 'Ảnh đại diện phải nhỏ hơn hoặc bằng 2 MB.';
+                    return;
+                }
+
+                try {
+                    selectedAvatarImage = await readAvatarImage(file);
+                    renderAvatar();
+                    status.className = 'alert alert-info py-2 mb-0';
+                    status.textContent = 'Ảnh đại diện mới đã được chọn. Nhấn Lưu thay đổi để cập nhật.';
+                } catch (error) {
+                    avatarInput.value = '';
+                    status.className = 'alert alert-danger py-2 mb-0';
+                    status.textContent = error.message;
+                }
+            });
+
+            removeAvatarButton.addEventListener('click', () => {
+                selectedAvatarImage = '';
+                avatarInput.value = '';
+                renderAvatar();
+                status.className = 'alert alert-info py-2 mb-0';
+                status.textContent = 'Ảnh đại diện sẽ được xóa khi bạn lưu thay đổi.';
+            });
+
+            coverInput.addEventListener('change', async () => {
+                const file = coverInput.files[0];
+                if (!file) return;
+
+                if (!file.type.startsWith('image/')) {
+                    coverInput.value = '';
+                    status.className = 'alert alert-danger py-2 mb-0';
+                    status.textContent = 'Vui lòng chọn tệp hình ảnh.';
+                    return;
+                }
+                if (file.size > 2 * 1024 * 1024) {
+                    coverInput.value = '';
+                    status.className = 'alert alert-danger py-2 mb-0';
+                    status.textContent = 'Ảnh nền phải nhỏ hơn hoặc bằng 2 MB.';
+                    return;
+                }
+
+                try {
+                    selectedCoverImage = await readCoverImage(file);
+                    renderCover();
+                    status.className = 'alert alert-info py-2 mb-0';
+                    status.textContent = 'Ảnh nền mới đã được chọn. Nhấn Lưu thay đổi để cập nhật.';
+                } catch (error) {
+                    coverInput.value = '';
+                    status.className = 'alert alert-danger py-2 mb-0';
+                    status.textContent = error.message;
+                }
+            });
+
+            removeCoverButton.addEventListener('click', () => {
+                selectedCoverImage = '';
+                coverInput.value = '';
+                renderCover();
+                status.className = 'alert alert-info py-2 mb-0';
+                status.textContent = 'Ảnh nền sẽ được xóa khi bạn lưu thay đổi.';
+            });
+
+            document.getElementById('profile-form').addEventListener('submit', async event => {
+                event.preventDefault();
+                status.className = 'alert alert-info py-2 mb-0';
+                status.textContent = 'Đang cập nhật...';
+
+                try {
+                    const result = await window.FurnitureAPI.updateProfile({
+                        name: nameInput.value,
+                        email: emailInput.value,
+                        phone: phoneInput.value,
+                        password: passwordInput.value,
+                        coverImage: selectedCoverImage,
+                        avatarImage: selectedAvatarImage
+                    });
+                    selectedAvatarImage = result.user.avatarImage || '';
+                    renderAvatar();
+                    status.className = 'alert alert-success py-2 mb-0';
+                    status.textContent = 'Cập nhật profile thành công!';
+                } catch (error) {
+                    status.className = 'alert alert-danger py-2 mb-0';
+                    status.textContent = error.message;
+                }
+            });
+
+            document.getElementById('logout-button').addEventListener('click', () => {
+                window.FurnitureAPI.logout();
+                window.location.replace('login.html');
+            });
+        }
+    </script>
+</body>
+</html>
